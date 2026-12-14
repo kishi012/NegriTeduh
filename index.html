@@ -175,7 +175,7 @@ function update(dt){
   p.kills++;if(e.t==1)p.wk++;if(e.t==2)p.sk=(p.sk|0)+1;react('happy',1.2,'Berhasil!');p.xp+=e.boss?200:e.b?26:13;p.gold+=Math.ceil(e.g*(.5+R()));p.hp=Math.min(p.mhp,p.hp+p.ls);
   for(let i=0;i<8;i++)bl.push({x:e.x+(R()-.5)*20,y:e.y+(R()-.5)*10});
   if(e.boss){p.boss=1;react('cheer',4,'Kita menang!');say('Raja Goblin tumbang! Kembali ke Tetua Bima.')}return false});
- if(p.xp>=p.nx){p.xp-=p.nx;p.lvl++;p.nx=Math.floor(p.nx*1.4);react('cheer',3.5,'Naik level!');levelUp()}
+ if(p.xp>=p.nx&&!demo){p.xp-=p.nx;p.lvl++;p.nx=Math.floor(p.nx*1.4);react('cheer',3.5,'Naik level!');levelUp()}
  en.forEach(e=>{
   e.cd-=dt;e.fl-=dt;const d=Math.hypot(p.x-e.x,p.y-e.y);
   if(d<230*p.sn&&!nearVil(e.x,e.y,260)){const a=Math.atan2(p.y-e.y,p.x-e.x);e.x+=Math.cos(a)*e.sp*dt;e.y+=Math.sin(a)*e.sp*dt;e.dx=Math.cos(a)>=0?1:-1}
@@ -476,7 +476,7 @@ function demoAI(dt){
  if(!(foe&&d<40)){if(Math.abs(dx)>6)keys[dx>0?'d':'a']=1;if(Math.abs(dy)>6)keys[dy>0?'s':'w']=1}
  keys[' ']=foe&&d<54?1:0;
  mx=(lo.width/2+Math.cos(a)*100)*Z;my=(lo.height/2-11+Math.sin(a)*100)*Z}
-function go(c,sv,ch){demo=0;ov.className='';reset(c);p.ch=ch|0;if(sv){Object.assign(p,sv.p);tm=sv.tm;if(p.boss)en=en.filter(e=>!e.boss)}ov.style.display='none';state='play'}
+function go(c,sv,ch){demo=0;for(const k in keys)keys[k]=0;md=0;rm=0;mx=0;my=0;ov.className='';reset(c);p.ch=ch|0;if(sv){Object.assign(p,sv.p);tm=sv.tm;if(p.boss)en=en.filter(e=>!e.boss)}ov.style.display='none';state='play'}
 function menu(){
  state='menu';ov.style.display='flex';ov.className='lobby';if(!demo)startDemo();const sv=load(),ok=!!(sv&&sv.p);
  box.innerHTML='<h1>NEGERI TEDUH</h1><p class="lsub">RPG dunia terbuka bergaya pixel</p>';
@@ -492,7 +492,7 @@ function pauseM(){
  state='pause';ov.style.display='flex';ov.className='';box.innerHTML='<h1>Jeda</h1><p>Tekan Esc untuk melanjutkan.</p>';
  lb('Lanjutkan','',()=>{ov.style.display='none';state='play'});
  [1,2,3].forEach(i=>lb('Simpan ke Slot '+i,info(slotGet(i)),()=>{slotSet(i);pauseM()}));
- lb('Kembali ke Lobby','Progres tersimpan otomatis',()=>{save();startDemo();menu()})}
+ lb('Kembali ke Lobby','Progres tersimpan otomatis',()=>{save();for(const k in keys)keys[k]=0;md=0;rm=0;startDemo();menu()})}
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(state==='play')pauseM();else if(state==='pause'){ov.style.display='none';state='play'}});
 let last=performance.now();
 function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(p&&state==='play')update(dt);else if(p&&demo&&state==='menu'){demoAI(dt);update(dt)}if(p)draw();requestAnimationFrame(loop)}
