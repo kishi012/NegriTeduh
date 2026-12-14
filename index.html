@@ -20,6 +20,12 @@ b{color:var(--ink)}
 button{display:block;width:100%;margin-top:8px;padding:9px 12px;background:#150f1b;color:var(--ink);border:2px solid #6b5230;font:inherit;font-size:14px;text-align:left;cursor:pointer;border-radius:0}
 button:hover,button:focus-visible{background:var(--acc);color:#1a1008;outline:none}
 button small{display:block;opacity:.85;font-size:12px}
+#ov.lobby{background:linear-gradient(90deg,rgba(7,5,10,.9) 0%,rgba(7,5,10,.6) 42%,rgba(7,5,10,.08) 100%);justify-content:flex-start;padding-left:6vw}
+#ov.lobby #box{background:transparent;border:0;box-shadow:none;max-width:420px}
+#ov.lobby h1{font-size:clamp(34px,6vw,58px);letter-spacing:3px;color:#e8c070;text-shadow:3px 3px 0 #3a1f10,0 0 24px rgba(232,192,112,.35)}
+.lsub{color:#c9b88a;margin:0 0 16px;font-size:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:disabled:hover{background:#150f1b;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -212,7 +218,7 @@ function tx(s,x,y,c){ctx.fillStyle='#000';ctx.fillText(s,x+1,y+1);ctx.fillStyle=
 function bar(x,y,w,v,m,c,l){frame(x,y,w,12);ctx.fillStyle=c;ctx.fillRect(x,y,w*Math.max(0,v/m),12);ctx.font='bold 10px "Courier New",monospace';ctx.textAlign='left';tx(l,x+4,y+10)}
 function draw(){
  const lw=lo.width,lh=lo.height,nt=night(),sk=shake?Math.round((R()-.5)*shake):0;
- const cx=Math.round(p.x-lw/2)+sk,cy=Math.round(p.y-lh/2+11)+sk;
+ const cx=Math.round(p.x-lw/2-(demo?lw*.2:0))+sk,cy=Math.round(p.y-lh/2+11)+sk;
  L.fillStyle='#10202e';L.fillRect(0,0,lw,lh);L.save();L.translate(-cx,-cy);water(cx,cy,lw,lh);
  for(let ty=Math.max(0,cy>>4);ty<=Math.min(S/16-1,(cy+lh)>>4);ty++)for(let tx=Math.max(0,cx>>4);tx<=Math.min(S/16-1,(cx+lw)>>4);tx++){
   const h=((tx*73856093)^(ty*19349663))>>>0,X=tx*16,Y=ty*16,b=biome(X+8,Y+8),vl=nearVil(X+8,Y+8,125);
@@ -236,7 +242,7 @@ function draw(){
   light(p.x-cx,p.y-12-cy,85);VIL.forEach(v=>light(v[0]-cx,v[1]-20-cy,150));K.globalCompositeOperation='source-over';L.drawImage(dk,0,0)}
  ctx.imageSmoothingEnabled=false;ctx.drawImage(lo,0,0,lw,lh,0,0,lw*Z,lh*Z);
  const g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.35,W/2,H/2,Math.max(W,H)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.6)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- const tg=target();if(tg){const ta=Math.atan2(tg.y-p.y,tg.x-p.x);ctx.save();ctx.translate(W/2+Math.cos(ta)*70,H/2-11*Z+Math.sin(ta)*70);ctx.rotate(ta);ctx.fillStyle='#e0a83a';ctx.fillRect(-10,-3,14,6);ctx.fillRect(4,-8,6,16);ctx.fillRect(10,-4,4,8);ctx.restore()}
+ if(demo)return;const tg=target();if(tg){const ta=Math.atan2(tg.y-p.y,tg.x-p.x);ctx.save();ctx.translate(W/2+Math.cos(ta)*70,H/2-11*Z+Math.sin(ta)*70);ctx.rotate(ta);ctx.fillStyle='#e0a83a';ctx.fillRect(-10,-3,14,6);ctx.fillRect(4,-8,6,16);ctx.fillRect(10,-4,4,8);ctx.restore()}
  frame(12,12,64,64);facA(ctx,16,20,4);
  bar(88,12,170,p.hp,p.mhp,p.bl>0?'#e0303c':'#a82a34','HP '+Math.ceil(p.hp)+'/'+p.mhp);bar(88,30,170,p.st,p.mst,'#b89a2a','Stamina');bar(88,48,170,p.fd,100,'#b8702a',p.fd<=0?'KELAPARAN':'Kenyang');
  frame(88,66,170,6);ctx.fillStyle='#4a8ab8';ctx.fillRect(88,66,170*p.xp/p.nx,6);
@@ -453,8 +459,43 @@ function classSel(ch){
  box.innerHTML='<h1>Pilih Peran</h1><p>Karakter: <b>'+CH[ch].n+'</b></p>';
  CLS.forEach((k,i)=>{const b=document.createElement('button');b.innerHTML=k.n+'<small>'+k.t+'</small>';b.onclick=()=>go(i,null,ch);box.appendChild(b)});
  const b=document.createElement('button');b.textContent='Kembali';b.onclick=charSel;box.appendChild(b)}
+let demo=0,dw=0,wx=0,wy=0;
+const SLOT='negeri-teduh-v2-slot';
+function save(){if(demo)return;try{localStorage.setItem(KEY,JSON.stringify({p,tm,t:Date.now()}))}catch(e){}}
+function slotGet(i){try{return JSON.parse(localStorage.getItem(SLOT+i))}catch(e){return null}}
+function slotSet(i){try{localStorage.setItem(SLOT+i,JSON.stringify({p,tm,t:Date.now()}))}catch(e){}}
+const info=s=>s&&s.p?CH[s.p.ch|0].n+', '+CLS[s.p.cls].n+', level '+s.p.lvl+(s.t?' - '+new Date(s.t).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}):''):'Kosong';
+function lb(t,s,fn,dis){const b=document.createElement('button');b.innerHTML='<b>'+t+'</b>'+(s?'<small>'+s+'</small>':'');if(dis)b.disabled=true;else b.onclick=fn;box.appendChild(b);return b}
+function startDemo(){reset((R()*3)|0);p.ch=(R()*3)|0;p.nx=1e9;demo=1;tm=20;wx=p.x;wy=p.y;dw=0}
+function demoAI(dt){
+ p.hp=p.mhp;p.fd=100;p.xp=0;p.bl=0;p.st=100;keys.shift=0;keys.r=0;rm=0;md=0;
+ let tg=null,bd=260;en.forEach(e=>{const d=Math.hypot(e.x-p.x,e.y-p.y);if(d<bd&&!e.boss){bd=d;tg=e}});
+ if(!tg){dw-=dt;if(dw<=0||Math.hypot(wx-p.x,wy-p.y)<30){dw=7;const a=R()*6.28;wx=Math.max(120,Math.min(S-120,p.x+Math.cos(a)*450));wy=Math.max(120,Math.min(S-120,p.y+Math.sin(a)*450))}tg={x:wx,y:wy}}
+ const dx=tg.x-p.x,dy=tg.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx),foe=tg.hp!==undefined;
+ keys.a=keys.d=keys.w=keys.s=0;keys.arrowleft=keys.arrowright=keys.arrowup=keys.arrowdown=0;
+ if(!(foe&&d<40)){if(Math.abs(dx)>6)keys[dx>0?'d':'a']=1;if(Math.abs(dy)>6)keys[dy>0?'s':'w']=1}
+ keys[' ']=foe&&d<54?1:0;
+ mx=(lo.width/2+Math.cos(a)*100)*Z;my=(lo.height/2-11+Math.sin(a)*100)*Z}
+function go(c,sv,ch){demo=0;ov.className='';reset(c);p.ch=ch|0;if(sv){Object.assign(p,sv.p);tm=sv.tm;if(p.boss)en=en.filter(e=>!e.boss)}ov.style.display='none';state='play'}
+function menu(){
+ state='menu';ov.style.display='flex';ov.className='lobby';if(!demo)startDemo();const sv=load(),ok=!!(sv&&sv.p);
+ box.innerHTML='<h1>NEGERI TEDUH</h1><p class="lsub">RPG dunia terbuka bergaya pixel</p>';
+ lb('New Game','Mulai petualangan baru',charSel);
+ lb('Continue',ok?info(sv):'Belum ada simpanan',()=>go(sv.p.cls,sv),!ok);
+ lb('Load Game','Pilih dari slot simpanan',loadScr);
+ const h=document.createElement('p');h.style.marginTop='18px';h.innerHTML='WASD gerak, Spasi serang, klik kanan panah, E bicara, Esc jeda dan simpan';box.appendChild(h)}
+function loadScr(){
+ box.innerHTML='<h1>Load Game</h1><p class="lsub">Pilih simpanan yang ingin dimuat</p>';
+ [['Autosave',load()],['Slot 1',slotGet(1)],['Slot 2',slotGet(2)],['Slot 3',slotGet(3)]].forEach(e=>{const s=e[1],ok=!!(s&&s.p);lb(e[0],info(s),()=>go(s.p.cls,s),!ok)});
+ lb('Kembali','',menu)}
+function pauseM(){
+ state='pause';ov.style.display='flex';ov.className='';box.innerHTML='<h1>Jeda</h1><p>Tekan Esc untuk melanjutkan.</p>';
+ lb('Lanjutkan','',()=>{ov.style.display='none';state='play'});
+ [1,2,3].forEach(i=>lb('Simpan ke Slot '+i,info(slotGet(i)),()=>{slotSet(i);pauseM()}));
+ lb('Kembali ke Lobby','Progres tersimpan otomatis',()=>{save();startDemo();menu()})}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(state==='play')pauseM();else if(state==='pause'){ov.style.display='none';state='play'}});
 let last=performance.now();
-function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(p&&state==='play')update(dt);if(p)draw();requestAnimationFrame(loop)}
+function loop(n){const dt=Math.min(.05,(n-last)/1000);last=n;if(p&&state==='play')update(dt);else if(p&&demo&&state==='menu'){demoAI(dt);update(dt)}if(p)draw();requestAnimationFrame(loop)}
 menu();requestAnimationFrame(loop);
 </script>
 </body>
